@@ -31,6 +31,7 @@
   /* ---------- Reglas por campo ---------- */
   const TEL = 'Ingresá código de área y número, sin 0 ni 15 (10 dígitos).';
   const CP = 'Ingresá 4 números (por ejemplo 2000) o el CPA completo (S2000ABC).';
+  const mailKey = (v) => String(v || '').trim().toLowerCase();
   const cuitDigits = () => String(D.cuit || '').replace(/\D/g, '');
   const RULES = {
     razon: (v) => req(v) ? '' : 'Escribí la razón social tal como figura en ARCA.',
@@ -41,6 +42,7 @@
     },
     vendedor: (v) => !req(v) || A.nombreOk(v) ? '' : 'Si lo completás, ingresá nombre y apellido (por ejemplo: Juan Pérez).',
     email: (v) => !req(v) ? 'Ingresá un email.' : (A.mailOk(v) ? '' : 'Falta algo en el email, por ejemplo @ o el dominio.'),
+    email2: (v) => !req(v) ? 'Repetí tu email.' : (mailKey(v) === mailKey(D.email) ? '' : 'Los emails no coinciden. Revisá los dos.'),
     movil: (v) => !req(v) ? 'Ingresá un teléfono móvil.' : (A.phoneOk(v) ? '' : TEL),
     otroTel: (v) => !req(v) || A.phoneOk(v) ? '' : TEL,
     domCalle: (v) => req(v) ? '' : 'Ingresá calle y número.',
@@ -62,7 +64,7 @@
     RULES['bt' + i] = RULES['rt' + i];
   }
   const STEPKEYS = [
-    ['razon', 'cuit', 'email', 'movil', 'otroTel', 'vendedor', 'domCalle', 'domCiudad', 'domProv', 'domCP'],
+    ['razon', 'cuit', 'email', 'email2', 'movil', 'otroTel', 'vendedor', 'domCalle', 'domCiudad', 'domProv', 'domCP'],
     ['entCalle', 'entCiudad', 'entProv', 'entCP', 'entTel', 'transporte', 'transporteOtro'],
     ['rt1', 'rt2', 'rt3', 'bt1', 'bt2', 'bt3'],
     ['iva', 'convenio', 'convNro'],
@@ -120,8 +122,9 @@
     if (s === 0) return '<h2>Datos del cliente</h2><p class="lead">Tal como figuran en ARCA. Son 2 minutos.</p><div class="grid">' +
       fld('razon', 'Razón social', { ac: 'organization', hint: 'Se carga en mayúsculas.', max: 200 }) +
       fld('fantasia', 'Nombre de fantasía', { opt: 1, max: 200 }) +
-      fld('cuit', 'CUIT', { mono: 1, inputmode: 'numeric', ph: '30-12345678-9', span: 'c3', okmsg: 'CUIT válido', max: 13 }) +
+      fld('cuit', 'CUIT', { mono: 1, inputmode: 'numeric', ph: '30-12345678-9', span: 'c6', okmsg: 'CUIT válido', max: 13 }) +
       fld('email', 'Email', { type: 'email', ac: 'email', span: 'c3', hint: 'Acá te avisamos cuando tu cuenta esté activa.', max: 200 }) +
+      fld('email2', 'Repetí el email', { type: 'email', ac: 'off', span: 'c3', hint: 'Escribilo otra vez para confirmar.', max: 200 }) +
       fld('movil', 'Teléfono móvil', { type: 'tel', ac: 'tel-national', inputmode: 'tel', ph: '3416004728', span: 'c3', hint: 'Con código de área, sin 0 ni 15.' }) +
       fld('otroTel', 'Otro teléfono', { type: 'tel', inputmode: 'tel', opt: 1, span: 'c3' }) +
       '</div><div class="sec">Tu vendedor en Corti-Fer</div><div class="grid">' +
@@ -390,6 +393,7 @@
     if (k === 'convenio') { $('#convBox').hidden = D.convenio !== 'Sí'; setErr('convenio', ''); }
     if (k === 'iva') $('#exBox').hidden = D.iva !== 'Exento';
     const w = t.closest('.f'); if (w && w.classList.contains('bad') && k !== 'cuit') softCheck(k);
+    if (k === 'email' && D.email2) softCheck('email2');
     save();
   });
   form.addEventListener('focusout', (e) => {
